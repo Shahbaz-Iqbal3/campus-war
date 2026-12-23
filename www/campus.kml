@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Nishat Bedminton Court</name>
+    <description/>
+    <Style id="line-0288D1-1200-nodesc-normal">
+      <LineStyle>
+        <color>ffd18802</color>
+        <width>1.2</width>
+      </LineStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <Style id="line-0288D1-1200-nodesc-highlight">
+      <LineStyle>
+        <color>ffd18802</color>
+        <width>1.8</width>
+      </LineStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <StyleMap id="line-0288D1-1200-nodesc">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-0288D1-1200-nodesc-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-0288D1-1200-nodesc-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Folder>
+      <name>Untitled layer</name>
+      <Placemark>
+        <name>Line 1</name>
+        <styleUrl>#line-0288D1-1200-nodesc</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            74.2963933,31.5076173,0
+            74.296109,31.5079374,0
+            74.2958837,31.5082255,0
+            74.2955458,31.5085914,0
+            74.2952534,31.508939,0
+            74.2937339,31.508596,0
+            74.2937135,31.5087361,0
+            74.2936287,31.5088487,0
+            74.2935277,31.5089544,0
+            74.2927196,31.5093686,0
+            74.2927124,31.5095529,0
+            74.292214,31.5098931,0
+            74.2935969,31.5107115,0
+            74.2927917,31.5115368,0
+            74.2930811,31.5117849,0
+            74.2935316,31.5117168,0
+            74.293848,31.5116325,0
+            74.2943173,31.511444,0
+            74.2946915,31.5110204,0
+            74.2949054,31.5108041,0
+            74.2952913,31.5106959,0
+            74.2957954,31.510715,0
+            74.2962459,31.5107794,0
+            74.2965677,31.5106173,0
+            74.2966562,31.5104493,0
+            74.2967809,31.5103219,0
+            74.2968326,31.5101644,0
+            74.2966599,31.5099622,0
+            74.2968498,31.5095363,0
+            74.296977,31.5095567,0
+            74.2974938,31.5090135,0
+            74.2970183,31.5088407,0
+            74.2975762,31.5082004,0
+            74.2963933,31.5076173,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>
