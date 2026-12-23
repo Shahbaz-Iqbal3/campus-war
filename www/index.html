@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="lib/maplibre-gl.css"><script src="lib/maplibre-gl.js"></script>
+<script src="pixel.js"></script>
 <style>
 :root{--navy:#14315c;--deep:#0c1f3d;--cream:#ffe9c2;--gold:#ffc53a}
 *{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:var(--deep);color:#fff;font:700 14px ui-rounded,"Baloo 2",system-ui}
@@ -22,7 +22,8 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 .pin i{width:28px;height:28px}.pin img{width:18px;height:18px}.pin.dept i{width:38px;height:38px}.pin.dept img{width:24px;height:24px}
 .pin span{display:none}.names .pin span,.pin.near span,.pin.you span{display:block}.pin{width:auto;max-width:100px}
 .pin.near i{animation:glow 1s infinite alternate}@keyframes glow{to{scale:1.3;box-shadow:0 0 18px 8px #ffe36e}}.pin.done{opacity:.55}
-</style></head><body><div id="map"></div><div id="top"></div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
+#map{overflow:auto;background:#8fd3c8;touch-action:pan-x pan-y}#zoom{position:absolute;right:8px;top:42%;z-index:2;display:grid;gap:8px}#zoom button{width:44px}
+</style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div><div id="top"></div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
 const $=i=>document.getElementById(i),ic=n=>`<img alt="" src="icons/${n}.svg">`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -90,8 +91,8 @@ function locate(){fix?map.easeTo({center:[fix[0],fix[1]],zoom:18}):toast('Still 
  try{S=JSON.parse(localStorage.getItem('cw4'))}catch(e){}
  if(!S||S.names!==deps.map(d=>d[0]).join()){const bots=['Ali','Sara','Hamza','Ayesha'];
   S={names:deps.map(d=>d[0]).join(),soldiers:60,coins:0,clan:0,got:{},own:deps.map((_,i)=>({by:bots[i%4],c:1+i%3,g:10+Math.floor(Math.random()*30)}))};}
- map=new maplibregl.Map({container:'map',style:style(),center,zoom:16.8,pitch:45,minZoom:15});
- const mk=(e,p)=>new maplibregl.Marker({element:e}).setLngLat(p).addTo(map);
+ map=new Pixel.Map({center});map.paint(deps);
+ const mk=(e,p)=>new Pixel.Marker({element:e}).setLngLat(p).addTo(map);
  deps.forEach((d,i)=>{const e=document.createElement('div');e.className='pin';pins[i]=e;e.onclick=ev=>{ev.stopPropagation();open_(i)};mk(e,[d[1],d[2]]);pin(i)});
  const names=()=>$('map').classList.toggle('names',map.getZoom()>=17.8);map.on('zoom',names);names();
  map.on('click',close);
