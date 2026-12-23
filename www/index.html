@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="lib/maplibre-gl.css"><script src="lib/maplibre-gl.js"></script>
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:14px system-ui;background:#111827;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#map{flex:1;min-height:200px;background:#1f2937}
+#panel{padding:10px;max-height:52%;overflow:auto}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}.row b{flex:1}
+button,select{font:inherit;padding:7px 12px;border-radius:8px;border:0;background:#374151;color:#fff}
+#go{width:100%;background:#0d9488;margin-top:6px}
+.pin{background:#374151;border:2px solid #fff;border-radius:10px;padding:4px 8px;text-align:center;font:600 12px system-ui;color:#fff}
+.pop{animation:pop .6s}@keyframes pop{50%{scale:1.6}}
+</style></head><body><div id="map"></div><div id="panel"></div><script>
+const SPOTS=[['Library',74.3000,31.4935],['Cafeteria',74.3035,31.4915],['Ground',74.2965,31.4900],['Main gate',74.3060,31.4965],['Auditorium',74.2975,31.4960]];
+const CL=[['Statistics','#0d9488'],['Physics','#2563eb'],['Economics','#d97706'],['Computer Sci','#9333ea']];
+const rnd=n=>Math.floor(Math.random()*n),$=i=>document.getElementById(i);
+let pins=[];
+try{const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[74.301,31.493],zoom:14.3});
+pins=SPOTS.map(s=>{const e=document.createElement('div');e.className='pin';new maplibregl.Marker({element:e}).setLngLat([s[1],s[2]]).addTo(map);return e})}catch(e){$('map').textContent='Map unavailable'}
+let C,V,me,round,ally,betray,spied,intel,busy,msg;
+function army(flag){const a=[0,0,0,0,0];
+ if(Math.random()<.5){a.fill(10);a[flag]+=50}else{[0,1,2,3,4].sort((x,y)=>V[y]-V[x]+(Math.random()-.5)*200).slice(0,2).forEach(i=>a[i]=50)}return a}
+function paint(i,text,color){const p=pins[i];if(!p)return;p.innerHTML=SPOTS[i][0]+'<br>'+text;p.style.background=color||'#374151'}
+function start(){C=CL.map(()=>({pts:0,alive:true,flag:rnd(5),a:[]}));round=0;msg='Pick where to hide your flag, then place 100 soldiers.';C[0].flag=0;next()}
+function next(){round++;V=[200,100,100,100,50].sort(()=>Math.random()-.5);me=[0,0,0,0,0];spied=false;intel='';ally=0;betray=false;busy=false;
+ C.forEach((c,i)=>{if(i)c.a=army(c.flag)});V.forEach((v,i)=>paint(i,v+' pts'));draw()}
+const left=()=>(spied?90:100)-me.reduce((a,b)=>a+b);
+function draw(){
+ $('panel').innerHTML=`<div>Round ${round}/3 · ${CL.map((c,i)=>`<span style="color:${c[1]}">${c[0]} ${C[i].pts}${C[i].alive?' ⚑':''}</span>`).join(' · ')}</div><p>${msg}</p>`+
+ (round===1?`<div class="row"><b>Hide flag at</b><select onchange="C[0].flag=+this.value">${SPOTS.map((s,i)=>`<option value="${i}" ${C[0].flag===i?'selected':''}>${s[0]}</option>`).join('')}</select></div>`:`<div>Your flag: ${SPOTS[C[0].flag][0]}</div>`)+
+ SPOTS.map((s,i)=>`<div class="row"><b>${s[0]} (${V[i]})</b><button onclick="add(${i},-10)">−</button><span>${me[i]}</span><button onclick="add(${i},10)">+</button></div>`).join('')+
+ `<div class="row"><b>Ally</b><select onchange="ally=+this.value">${['None',...CL.slice(1).map(c=>c[0])].map((n,i)=>`<option value="${i}" ${ally===i?'selected':''}>${n}</option>`).join('')}</select>
+ <select onchange="betray=this.value==='1'"><option value="0">Share</option><option value="1" ${betray?'selected':''}>Betray</option></select></div>
+ <div class="row"><b>${intel||'Spy costs 10 soldiers'}</b><button onclick="spy()" ${spied?'disabled':''}>Spy</button></div>
+ <button id="go" onclick="reveal()">Reveal battle (${left()} left)</button>`}
+function add(i,d){if(busy||me[i]+d<0||d>left())return;me[i]+=d;draw()}
+function spy(){if(busy||left()<10){msg='Free 10 soldiers first.';return draw()}spied=true;const r=1+rnd(3),k=rnd(5);intel=`${CL[r][0]} has ${C[r].a[k]} at ${SPOTS[k][0]}`;if(Math.random()<.25)C[r].a=army(C[r].flag);draw()}
+async function reveal(){
+ if(busy)return;if(left()){msg='Place all your soldiers first.';return draw()}
+ busy=true;$('go').disabled=true;C[0].a=me;
+ const sides=(ally?[[0,ally]]:[]).concat([0,1,2,3].filter(i=>!ally||(i&&i!==ally)).map(i=>[i]));
+ const res=V.map((v,s)=>{const t=sides.map(g=>g.reduce((n,i)=>n+C[i].a[s],0)),m=Math.max(...t),top=sides.filter((g,k)=>t[k]===m),sorted=[...t].sort((a,b)=>b-a);
+  return{s,v,m,gap:sorted[0]-sorted[1],w:m&&top.length===1?top[0]:null}});
+ let pot=0;const lost=[];
+ for(const r of [...res].sort((a,b)=>b.gap-a.gap)){
+  paint(r.s,'…');await new Promise(ok=>setTimeout(ok,900));
+  if(r.w){if(r.w.length>1)pot+=r.v;else C[r.w[0]].pts+=r.v;
+   C.forEach((c,i)=>{if(c.alive&&c.flag===r.s&&!r.w.includes(i)){c.alive=false;lost.push(CL[i][0]);r.w.forEach(j=>C[j].pts+=100/r.w.length)}})}
+  paint(r.s,r.w?r.w.map(i=>CL[i][0]).join(' + ')+' '+r.m:'Tie',r.w?CL[r.w[0]][1]:'');
+  if(pins[r.s]){pins[r.s].classList.remove('pop');void pins[r.s].offsetWidth;pins[r.s].classList.add('pop')}}
+ msg=lost.length?'Flags captured: '+lost.join(', ')+'. ':'';
+ if(ally){const x=betray,y=Math.random()<.35;
+  if(!x&&!y){C[0].pts+=pot/2;C[ally].pts+=pot/2;msg+='You both shared.'}
+  else if(x&&y)msg+='You both betrayed. Shared points lost.';
+  else{C[x?0:ally].pts+=pot;msg+=x?'You betrayed your ally!':CL[ally][0]+' betrayed you!'}}
+ if(round===3){C.forEach(c=>{if(c.alive)c.pts+=700});const best=Math.max(...C.map(c=>c.pts));msg+=' Winner: '+CL.filter((c,i)=>C[i].pts===best).map(c=>c[0]).join(' & ')+'!'}
+ $('panel').innerHTML=`<p>${msg}</p><p>${C.map((c,i)=>CL[i][0]+' '+c.pts).join(' · ')}</p><button id="go" onclick="${round===3?'start()':'next()'}">${round===3?'New game':'Next round'}</button>`}
+start();
+</script></body></html>
