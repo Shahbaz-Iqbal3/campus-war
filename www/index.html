@@ -82,7 +82,7 @@ function act(i){const n=+$('n').value,o=S.own[i];if(!n)return toast('No soldiers
   else{o.g-=Math.round(power*.6);toast('Attack held off. Defenders are weaker now.')}}
  pin(i);pins[i].classList.add('hit');hud();save()}
 function board(){const score={You:S.coins};S.own.forEach((o,i)=>{if(isDept(i))score[o.by]=(score[o.by]||0)+(o.by==='You'?100:80)});
- sheet(`<h2>${ic('trophy')} Leaderboard</h2>`+Object.entries(score).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><span>${i+1}. ${esc(n)}</span><span>${v}</span></div>`).join('')+'<small>Icons by Lorc and Delapouite, game-icons.net, CC BY 3.0</small>')}
+ sheet(`<h2>${ic('trophy')} Leaderboard</h2>`+Object.entries(score).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><span>${i+1}. ${esc(n)}</span><span>${v}</span></div>`).join('')+'<small>Icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors</small>')}
 function clans(){sheet('<h2>Choose a clan</h2>'+CLANS.map((c,i)=>`<div class="row"><span style="color:${c[1]}">${c[0]}</span><button onclick="join(${i})">${S.clan===i?'Joined':'Join'}</button></div>`).join(''))}
 function join(i){S.clan=i;S.own.forEach((o,k)=>{if(o.by==='You'){o.c=i;pin(k)}});save();clans()}
 function locate(){fix?map.easeTo({center:[fix[0],fix[1]],zoom:18}):toast('Still finding you. Turn on location and step outside.')}
