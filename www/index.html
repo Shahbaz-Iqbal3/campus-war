@@ -25,17 +25,20 @@ const $=i=>document.getElementById(i),ic=n=>`<img alt="" src="icons/${n}.svg">`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const CLANS=[['Solo','#f5a623'],['Falcons','#e5484d'],['Wolves','#8e4ec6'],['Tigers','#12a594']];
 let S,deps,chests,pins={},me,walk=false,map,center=[74.301,31.493],ring;
-const save=()=>localStorage.setItem('cw2',JSON.stringify(S));
+const save=()=>localStorage.setItem('cw3',JSON.stringify(S));
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2800)}
 async function campus(){
  let d=[],poly;
  try{const r=await fetch('campus.kml');if(r.ok){const x=new DOMParser().parseFromString(await r.text(),'text/xml');
   const co=e=>e.textContent.trim().split(/\s+/).map(c=>c.split(',').slice(0,2).map(Number));
-  x.querySelectorAll('Placemark').forEach(p=>{const n=p.querySelector('name')?.textContent||'Place',pt=p.querySelector('Point coordinates'),g=p.querySelector('Polygon coordinates');
+  x.querySelectorAll('Placemark').forEach(p=>{const n=p.querySelector('name')?.textContent||'Place',pt=p.querySelector('Point coordinates'),g=p.querySelector('Polygon coordinates, LineString coordinates');
    if(pt)d.push([n,...co(pt)[0]]);else if(g&&!poly)poly=co(g)})}}catch(e){}
- if(!d.length)d=[['Statistics',74.2995,31.4935],['Physics',74.3025,31.4945],['Economics',74.3040,31.4915],['Computer Science',74.2975,31.4915],['Library',74.3005,31.4918],['Chemistry',74.2985,31.4955],['Mathematics',74.3030,31.4965],['Sports Ground',74.2965,31.4895]];
- const xs=d.map(a=>a[1]),ys=d.map(a=>a[2]),a=Math.min(...xs)-.002,b=Math.max(...xs)+.002,c=Math.min(...ys)-.002,e=Math.max(...ys)+.002;
+ const names=['Department A','Department B','Department C','Department D','Department E','Department F'];
+ if(!d.length)d=[[74.2955,31.5092],[74.2945,31.5102],[74.2933,31.5101],[74.2960,31.5083],[74.2940,31.5110],[74.2958,31.5101]].map((p,i)=>[names[i],...p]);
+ const pts=poly||d.map(a=>[a[1],a[2]]),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]),a=Math.min(...xs)-.002,b=Math.max(...xs)+.002,c=Math.min(...ys)-.002,e=Math.max(...ys)+.002;
  ring=poly||[[a,c],[b,c],[b,e],[a,e],[a,c]];center=[(a+b)/2,(c+e)/2];return d}
+const inside=([x,y])=>ring.reduce((c,[x1,y1],i)=>{const[x2,y2]=ring[(i+1)%ring.length];return(y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1?!c:c},false);
+const spot=()=>{for(let k=0;k<200;k++){const p=[center[0]+(Math.random()-.5)*.005,center[1]+(Math.random()-.5)*.004];if(inside(p))return p}return center};
 const world=[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]];
 function style(){const L=(id,type,sl,paint,extra)=>({id,type,source:'o','source-layer':sl,paint,...extra});
  return{version:8,sources:{o:{type:'vector',url:'https://tiles.openfreemap.org/planet'},f:{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[world,ring]}}}},
@@ -72,11 +75,11 @@ function join(i){S.clan=i;S.own.forEach((o,k)=>{if(o.by==='You'){o.c=i;pin(k)}})
 function mode(){walk=!walk;toast(walk?'Practice walk: tap the map to move':'Using your real location')}
 (async()=>{
  deps=await campus();
- try{S=JSON.parse(localStorage.getItem('cw2'))}catch(e){}
+ try{S=JSON.parse(localStorage.getItem('cw3'))}catch(e){}
  if(!S||S.own.length!==deps.length){const bots=['Ali','Sara','Hamza','Ayesha'];
   S={soldiers:60,coins:0,clan:0,pos:center,own:deps.map((_,i)=>({by:bots[i%4],c:1+i%3,g:10+Math.floor(Math.random()*30)})),chests:[]};}
- if(!S.chests.some(Boolean))S.chests=Array.from({length:6},()=>[center[0]+(Math.random()-.5)*.006,center[1]+(Math.random()-.5)*.004]);
- map=new maplibregl.Map({container:'map',style:style(),center,zoom:15.6,pitch:50,minZoom:14});
+ if(!S.chests.some(Boolean))S.chests=Array.from({length:6},spot);
+ map=new maplibregl.Map({container:'map',style:style(),center,zoom:16.3,pitch:50,minZoom:14});
  const el=(cls,h)=>{const e=document.createElement('div');e.className=cls;e.innerHTML=h;return e},mk=(e,p)=>new maplibregl.Marker({element:e}).setLngLat(p).addTo(map);
  deps.forEach((d,i)=>{const e=el('pin','');pins[i]=e;e.onclick=ev=>{ev.stopPropagation();open_(i)};mk(e,[d[1],d[2]]);pin(i)});
  chests=S.chests.map(c=>c&&mk(el('pin',`<i style="background:var(--gold)">${ic('locked-chest')}</i>`),c));
