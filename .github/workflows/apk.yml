@@ -12,7 +12,15 @@ jobs:
       - run: npm install
       - run: npx cap add android && npx cap sync android
       - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - run: cp -r res-icons/. android/app/src/main/res/
+      - run: sed -i 's/#FFFFFF/#14315C/I' android/app/src/main/res/values/ic_launcher_background.xml
+      - name: Use the permanent signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: mkdir -p ~/.android && echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore && test -s ~/.android/debug.keystore
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Check the APK is signed with our key
+        run: $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -q f6174fc1747e2ff02bac512dfea9347b918a4e4d16ced62a9581d725c2b77223
       - uses: actions/upload-artifact@v4
         with:
           name: campus-wars-apk
