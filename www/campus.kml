@@ -3,6 +3,48 @@
   <Document>
     <name>Nishat Bedminton Court</name>
     <description/>
+    <Style id="icon-1899-0288D1-nodesc-normal">
+      <IconStyle>
+        <color>ffd18802</color>
+        <scale>1</scale>
+        <Icon>
+          <href>https://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>0</scale>
+      </LabelStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <Style id="icon-1899-0288D1-nodesc-highlight">
+      <IconStyle>
+        <color>ffd18802</color>
+        <scale>1</scale>
+        <Icon>
+          <href>https://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>1</scale>
+      </LabelStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <StyleMap id="icon-1899-0288D1-nodesc">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#icon-1899-0288D1-nodesc-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#icon-1899-0288D1-nodesc-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
     <Style id="line-0288D1-1200-nodesc-normal">
       <LineStyle>
         <color>ffd18802</color>
@@ -75,6 +117,339 @@
             74.2963933,31.5076173,0
           </coordinates>
         </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Department of Geography </name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2933802,31.509113,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Deparment of Statistics</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2932729,31.5092388,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Department of Physics </name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2938845,31.5094103,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Computer Science Department</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2942511,31.5099234,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Cricket Ground</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2942189,31.5090356,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name><![CDATA[Teacher's Parking]]></name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.295104,31.5089899,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Hockey Ground</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2951439,31.5098974,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Chemistry Lawn</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2951558,31.5094373,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Chemistry Back Lawn </name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2955474,31.5095745,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Library</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2959107,31.5095114,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Chemistry Department</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2956559,31.5091364,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Department Of Botany</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2961682,31.5089809,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Union Office</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2959322,31.5093513,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Chemistry Coridoor</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2957525,31.5093079,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Hajvery Hall</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2957304,31.5101766,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Boxing Ring</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2957921,31.5099708,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Tahir Masjid</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2965404,31.5096964,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Hajvery Hostel</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2963741,31.5101469,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>WollyBall Ground</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2964187,31.5099036,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>English Deparment</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2964015,31.5090574,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Urdu Department</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2966416,31.509126,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Botany Garden</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2961285,31.5087256,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Zoology Department</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2965356,31.5087223,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Jamia Masjid Bilal</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2955508,31.5085174,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Staff Parking </name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2960296,31.5084168,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Department of Mass Communications</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2964943,31.5082209,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Department of Business Administrator</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2966579,31.5082747,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Seminaar Room </name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2967686,31.5081539,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Old Seminaar Room</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2956659,31.5093743,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Football Ground</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2935194,31.510328,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Maths Department</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2932994,31.5115599,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Economics Deparment</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2933048,31.5114821,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Water Filter</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2964166,31.5097367,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Principle Office</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2967478,31.5082347,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Vice Priciple Office</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.296607,31.5081821,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Registrar Office</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2967465,31.5083513,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Accounts Office</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            74.2966003,31.508261,0
+          </coordinates>
+        </Point>
       </Placemark>
     </Folder>
   </Document>
