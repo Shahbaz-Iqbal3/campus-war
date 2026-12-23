@@ -19,6 +19,9 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 .pin i{display:grid;place-items:center;width:44px;height:44px;margin:auto;border-radius:50%;border:3px solid #fff;box-shadow:0 5px 0 #0006}.pin img{width:28px;height:28px}
 .hit i{animation:hit .6s}@keyframes hit{25%{translate:-8px}50%{translate:8px;scale:1.3}}
 #toast{position:absolute;top:64px;left:20px;right:20px;z-index:4;background:var(--gold);color:var(--deep);border-radius:14px;padding:10px;text-align:center;display:none}
+.pin i{width:28px;height:28px}.pin img{width:18px;height:18px}.pin.dept i{width:38px;height:38px}.pin.dept img{width:24px;height:24px}
+.pin span{display:none}.names .pin span,.pin.near span,.pin.you span{display:block}.pin{width:auto;max-width:100px}
+.pin.near i{animation:glow 1s infinite alternate}@keyframes glow{to{scale:1.3;box-shadow:0 0 18px 8px #ffe36e}}.pin.done{opacity:.55}
 </style></head><body><div id="map"></div><div id="top"></div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
 const $=i=>document.getElementById(i),ic=n=>`<img alt="" src="icons/${n}.svg">`;
@@ -49,47 +52,56 @@ function style(){const L=(id,type,sl,paint,extra)=>({id,type,source:'o','source-
  L('b','fill-extrusion','building',{'fill-extrusion-color':'#fff0d4','fill-extrusion-height':14}),
  {id:'fog',type:'fill',source:'f',paint:{'fill-color':'#b9c6d8','fill-opacity':.88}},
  {id:'mist',type:'line',source:'f',paint:{'line-color':'#e8eef7','line-width':50,'line-blur':40}}]}}
-function hud(){$('top').innerHTML=`<div class="chip">${ic('person')}${S.soldiers}</div><div class="chip">${ic('two-coins')}${S.coins}</div><div class="chip">${ic('castle')}${deps.filter((_,i)=>S.own[i].by==='You').length}/${deps.length}</div>`}
-function pin(i){const o=S.own[i],p=pins[i];if(!p)return;p.innerHTML=`<i style="background:${CLANS[o.c][1]}">${ic(o.by==='You'?'crown':'castle')}</i>${esc(deps[i][0])}<br>${o.g}`}
+function hud(){const l=deps.map((_,i)=>i).filter(i=>/depar/i.test(deps[i][0]));$('top').innerHTML=`<div class="chip">${ic('person')}${S.soldiers}</div><div class="chip">${ic('two-coins')}${S.coins}</div><div class="chip">${ic('castle')}${l.filter(i=>S.own[i].by==='You').length}/${l.length}</div>`}
+const isDept=i=>/depar/i.test(deps[i][0]),DAY=()=>new Date().toDateString();
+let fix=null;
+const dist=i=>fix?Math.hypot((deps[i][1]-fix[0])*95000,(deps[i][2]-fix[1])*111000):Infinity;
+const ready=i=>S.got[deps[i][0]]!==DAY();
+const near=i=>dist(i)<=25&&fix[2]<=35;
+function pin(i){const o=S.own[i],p=pins[i];if(!p)return;const d=isDept(i);
+ p.className=p.className.replace(/ (dept|near|done)/g,'')+(d?' dept':'')+(ready(i)?(near(i)?' near':''):' done');
+ p.innerHTML=`<i style="background:${d?CLANS[o.c][1]:'#ffc53a'}">${ic(d?(o.by==='You'?'crown':'castle'):'locked-chest')}</i><span>${esc(deps[i][0])}${d?' '+o.g:''}</span>`}
 const close=()=>$('sheet').style.display='none';
 function sheet(h){$('sheet').innerHTML=h+`<div class="row"><button onclick="close_()">Close</button></div>`;$('sheet').style.display='block'}
 window.close_=close;
-function open_(i){const o=S.own[i],mine=o.by==='You',max=S.soldiers;
- sheet(`<h2>${esc(deps[i][0])}</h2><div class="row"><span>Held by ${esc(o.by)}</span><span>${o.g} soldiers</span></div>
- <input id="n" type="range" min="0" max="${max}" value="${Math.min(max,o.g+5)}" oninput="$('v').textContent=this.value">
- <div class="row"><span>Send <b id="v">${Math.min(max,o.g+5)}</b></span><button class="${mine?'':'red'}" onclick="act(${i})">${mine?'Reinforce':'Attack'}</button></div>`)}
-function act(i){const n=+$('n').value,o=S.own[i];if(!n)return toast('You have no soldiers. They refill every few seconds.');
+function open_(i){const o=S.own[i],mine=o.by==='You',send=Math.min(S.soldiers,o.g+5);
+ let h=`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for your location'}</span>
+ <button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`;
+ if(isDept(i))h+=`<div class="row"><span>Held by ${esc(o.by)}</span><span>${o.g} soldiers</span></div>
+ <input id="n" type="range" min="0" max="${S.soldiers}" value="${send}" oninput="$('v').textContent=this.value">
+ <div class="row"><span>Send <b id="v">${send}</b></span><button class="${mine?'':'red'}" onclick="act(${i})">${mine?'Reinforce':'Attack'}</button></div>`;
+ sheet(h)}
+function collect(i){if(!near(i)||!ready(i))return;const g=(isDept(i)?20:10)+Math.floor(Math.random()*15);
+ S.got[deps[i][0]]=DAY();S.soldiers+=g;S.coins+=25;close();pin(i);hud();save();toast(`+${g} soldiers and 25 coins`)}
+function act(i){const n=+$('n').value,o=S.own[i];if(!n)return toast('No soldiers to send. Visit places to collect more.');
  S.soldiers-=n;close();
  if(o.by==='You'){o.g+=n;toast('Garrison reinforced')}
  else{const power=Math.round(n*(.75+Math.random()*.5));
-  if(power>o.g){o.g=Math.max(1,power-o.g);o.by='You';o.c=S.clan;S.coins+=50;toast('You captured '+deps[i][0]+'! +50 coins')}
+  if(power>o.g){o.g=Math.max(1,power-o.g);o.by='You';o.c=S.clan;S.coins+=50;toast('You captured '+esc(deps[i][0]))}
   else{o.g-=Math.round(power*.6);toast('Attack held off. Defenders are weaker now.')}}
- pin(i);pins[i]?.classList.remove('hit');void pins[i]?.offsetWidth;pins[i]?.classList.add('hit');hud();save()}
-function move(p){S.pos=p;me.setLngLat(p);S.chests.forEach((c,i)=>{if(!c)return;
- const dx=(c[0]-p[0])*95000,dy=(c[1]-p[1])*111000;
- if(Math.hypot(dx,dy)<30){const g=10+Math.floor(Math.random()*20);S.soldiers+=g;S.coins+=25;S.chests[i]=0;chests[i]?.remove();toast(`Chest opened: +${g} soldiers, +25 coins`);hud()}});save()}
-function board(){const score={You:S.coins};S.own.forEach(o=>score[o.by]=(score[o.by]||0)+(o.by==='You'?100:80));
+ pin(i);pins[i].classList.add('hit');hud();save()}
+function board(){const score={You:S.coins};S.own.forEach((o,i)=>{if(isDept(i))score[o.by]=(score[o.by]||0)+(o.by==='You'?100:80)});
  sheet(`<h2>${ic('trophy')} Leaderboard</h2>`+Object.entries(score).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><span>${i+1}. ${esc(n)}</span><span>${v}</span></div>`).join('')+'<small>Icons by Lorc and Delapouite, game-icons.net, CC BY 3.0</small>')}
 function clans(){sheet('<h2>Choose a clan</h2>'+CLANS.map((c,i)=>`<div class="row"><span style="color:${c[1]}">${c[0]}</span><button onclick="join(${i})">${S.clan===i?'Joined':'Join'}</button></div>`).join(''))}
 function join(i){S.clan=i;S.own.forEach((o,k)=>{if(o.by==='You'){o.c=i;pin(k)}});save();clans()}
-function mode(){walk=!walk;toast(walk?'Practice walk: tap the map to move':'Using your real location')}
+function locate(){fix?map.easeTo({center:[fix[0],fix[1]],zoom:18}):toast('Still finding you. Turn on location and step outside.')}
 (async()=>{
  deps=await campus();
- try{S=JSON.parse(localStorage.getItem('cw3'))}catch(e){}
- if(!S||S.own.length!==deps.length){const bots=['Ali','Sara','Hamza','Ayesha'];
-  S={soldiers:60,coins:0,clan:0,pos:center,own:deps.map((_,i)=>({by:bots[i%4],c:1+i%3,g:10+Math.floor(Math.random()*30)})),chests:[]};}
- if(!S.chests.some(Boolean))S.chests=Array.from({length:6},spot);
- map=new maplibregl.Map({container:'map',style:style(),center,zoom:16.3,pitch:50,minZoom:14});
- const el=(cls,h)=>{const e=document.createElement('div');e.className=cls;e.innerHTML=h;return e},mk=(e,p)=>new maplibregl.Marker({element:e}).setLngLat(p).addTo(map);
- deps.forEach((d,i)=>{const e=el('pin','');pins[i]=e;e.onclick=ev=>{ev.stopPropagation();open_(i)};mk(e,[d[1],d[2]]);pin(i)});
- chests=S.chests.map(c=>c&&mk(el('pin',`<i style="background:var(--gold)">${ic('locked-chest')}</i>`),c));
- me=mk(el('pin',`<i style="background:#1673d6">${ic('person')}</i>You`),S.pos);
- map.on('click',e=>{if(walk)move(e.lngLat.toArray());close()});
- navigator.geolocation?.watchPosition(p=>{if(!walk)move([p.coords.longitude,p.coords.latitude])},()=>toast('Location is off. Use practice walk.'),{enableHighAccuracy:true});
- $('nav').innerHTML=`<button onclick="clans()">${ic('three-friends')}<br>Clans</button><button onclick="board()">${ic('trophy')}<br>Ranks</button><button onclick="mode()">${ic('person')}<br>Practice walk</button>`;
+ try{S=JSON.parse(localStorage.getItem('cw4'))}catch(e){}
+ if(!S||S.names!==deps.map(d=>d[0]).join()){const bots=['Ali','Sara','Hamza','Ayesha'];
+  S={names:deps.map(d=>d[0]).join(),soldiers:60,coins:0,clan:0,got:{},own:deps.map((_,i)=>({by:bots[i%4],c:1+i%3,g:10+Math.floor(Math.random()*30)}))};}
+ map=new maplibregl.Map({container:'map',style:style(),center,zoom:16.8,pitch:45,minZoom:15});
+ const mk=(e,p)=>new maplibregl.Marker({element:e}).setLngLat(p).addTo(map);
+ deps.forEach((d,i)=>{const e=document.createElement('div');e.className='pin';pins[i]=e;e.onclick=ev=>{ev.stopPropagation();open_(i)};mk(e,[d[1],d[2]]);pin(i)});
+ const names=()=>$('map').classList.toggle('names',map.getZoom()>=17.8);map.on('zoom',names);names();
+ map.on('click',close);
+ const you=document.createElement('div');you.className='pin you';you.innerHTML=`<i style="background:#1673d6">${ic('person')}</i><span>You</span>`;
+ navigator.geolocation.watchPosition(p=>{const c=p.coords;fix=[c.longitude,c.latitude,c.accuracy];
+  me?me.setLngLat([fix[0],fix[1]]):me=mk(you,[fix[0],fix[1]]);deps.forEach((_,i)=>pin(i))},
+  ()=>toast('Location is off. Allow it to collect rewards.'),{enableHighAccuracy:true,maximumAge:5000});
+ $('nav').innerHTML=`<button onclick="clans()">${ic('three-friends')}<br>Clans</button><button onclick="board()">${ic('trophy')}<br>Ranks</button><button onclick="locate()">${ic('person')}<br>Find me</button>`;
  hud();
- setInterval(()=>{if(S.soldiers<100){S.soldiers++;hud();save()}},5000);
- setInterval(()=>{const i=Math.floor(Math.random()*deps.length),o=S.own[i];
-  if(o.by==='You'&&Math.random()<.4){const hit=5+Math.floor(Math.random()*20);if(hit>o.g){o.by='Hamza';o.c=1;o.g=hit-o.g;toast(deps[i][0]+' was taken from you!')}else o.g-=hit}else o.g=Math.min(60,o.g+2);pin(i);hud();save()},20000);
+ setInterval(()=>{const l=deps.map((_,i)=>i).filter(isDept),i=l[Math.floor(Math.random()*l.length)],o=S.own[i];if(!o)return;
+  if(o.by==='You'&&Math.random()<.3){const hit=5+Math.floor(Math.random()*20);if(hit>o.g){o.by='Hamza';o.c=1;o.g=hit-o.g;toast(esc(deps[i][0])+' was taken from you')}else o.g-=hit}else o.g=Math.min(60,o.g+2);pin(i);hud();save()},20000);
 })();
 </script></body></html>
