@@ -12,6 +12,7 @@ jobs:
       - run: npm install
       - run: mkdir -p www/lib && cp node_modules/maplibre-gl/dist/maplibre-gl.{js,css} www/lib/
       - run: npx cap add android && npx cap sync android
+      - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
