@@ -24,6 +24,7 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 #map{overflow:auto;background:#8fd3c8;touch-action:pan-x pan-y}#zoom{position:absolute;right:8px;top:42%;z-index:2;display:grid;gap:8px}#zoom button{width:44px}
 .place{display:none;pointer-events:none;font-size:10px;color:#3b2a1a;text-shadow:0 0 3px #fff;white-space:nowrap}.names .place{display:block}
 #out{position:absolute;top:64px;left:20px;right:20px;z-index:2;background:#d62828;border-radius:14px;padding:10px;text-align:center}.dot{width:14px;height:14px;border-radius:50%;background:#8e4ec6;border:2px solid #fff;pointer-events:none}.dot span{position:absolute;bottom:14px;left:50%;translate:-50%;white-space:nowrap;font-size:11px;text-shadow:0 0 3px #000}
+.av{pointer-events:none;text-align:center;font-size:11px;text-shadow:0 0 3px #000;z-index:1}.av span{display:block;white-space:nowrap}.you{z-index:2}
 </style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div>
 <div id="top"></div><div id="out" hidden>You're not in college</div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
@@ -46,6 +47,7 @@ async function campus(){
 const inside=([x,y])=>ring.reduce((c,[x1,y1],i)=>{const[x2,y2]=ring[(i+1)%ring.length];return(y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1?!c:c},false);
 const spot=()=>{for(let k=0;k<200;k++){const p=[center[0]+(Math.random()-.5)*.005,center[1]+(Math.random()-.5)*.004];if(inside(p))return p}return center};
 
+const you=document.createElement('div');
 let got={},coins=0;try{({got,coins}=JSON.parse(localStorage.getItem('cw5'))||{got:{},coins:0})}catch(e){}
 const DAY=()=>new Date().toDateString(),ready=i=>got[deps[i][0]]!==DAY(),here=()=>!!fix&&inside(fix);
 const dist=i=>fix?Math.hypot((deps[i][1]-fix[0])*95000,(deps[i][2]-fix[1])*111000):Infinity;
@@ -57,23 +59,33 @@ const close_=()=>$('sheet').style.display='none';
 function sheet(h){$('sheet').innerHTML=h+'<div class="row"><button onclick="close_()">Close</button></div>';$('sheet').style.display='block'}
 function open_(i){sheet(`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for location'}</span><button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`)}
 function collect(i){if(!near(i)||!ready(i))return;got[deps[i][0]]=DAY();coins+=25;localStorage.setItem('cw5',JSON.stringify({got,coins}));close_();pin(i);hud();toast('+25 coins')}
-async function rpc(n,a){const{data,error}=await sb.rpc(n,a);if(error){toast(error.message);return null}return data}
+const OPT={skin:['#ffdbb5','#e8b98a','#c68a5b','#8d5a3b'],hair:['Short','Long','Cap','Hijab'],color:['#1f1a17','#6b4226','#c0392b','#2563eb','#12806a'],shirt:['#1673d6','#d62828','#12a594','#8e4ec6','#f5a623','#222']};
+const num=(a,k)=>Math.abs(parseInt(a?.[k])||0)%OPT[k].length;
+function face(a,size){const sk=a?OPT.skin[num(a,'skin')]:'#c9ced8',h=a?num(a,'hair'):0,c=a?OPT.color[num(a,'color')]:'#8a93a3',t=a?OPT.shirt[num(a,'shirt')]:'#6b7486';
+ return `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><path d="M5 32v-4q0-7 11-7t11 7v4z" fill="${t}"/>${h===1||h===3?`<path d="M6 25V12Q6 2 16 2t10 10v13z" fill="${c}"/>`:''}<circle cx="16" cy="13" r="8" fill="${sk}"/>${h===3?'':`<path d="M8 12q0-9 8-9t8 9q-8-5-16 0z" fill="${c}"/>`}${h===2?`<path d="M8 10h21v3H8z" fill="${c}"/>`:''}<circle cx="13" cy="14" r="1.3"/><circle cx="19" cy="14" r="1.3"/><path d="M13 17q3 2 6 0" fill="none" stroke="#222"/></svg>`}
+let draft;
+function avatar(){if(!prof)return toast('Sign in first');draft=draft||{skin:0,hair:0,color:0,shirt:0,...prof.avatar};
+ sheet(`<h2>Your avatar</h2><div style="text-align:center">${face(draft,120)}</div>`+Object.keys(OPT).map(k=>`<div class="row"><span style="text-transform:capitalize">${k}</span><button onclick="step('${k}')">Change</button></div>`).join('')+
+ `<label class="row">Show my avatar to everyone<input id="sa" type="checkbox" style="width:auto" ${prof.show_avatar?'checked':''} onchange="prof.show_avatar=this.checked"></label><p><small>If off, only friends and people who can see your name see it. A unique avatar can reveal who you are.</small></p><div class="row"><button onclick="saveAvatar()">Save</button></div>`)}
+function step(k){draft[k]=(num(draft,k)+1)%OPT[k].length;avatar()}
+async function saveAvatar(){if(await rpc('set_avatar',{p_avatar:draft,p_show:!!prof.show_avatar})===null)return;prof.avatar=draft;close_();toast('Avatar saved');you.innerHTML=face(prof.avatar,34)+'<span>You</span>';sync()}
+async function rpc(n,a){const{data,error}=await sb.rpc(n,a);if(error){toast(error.message);return null}return data??true}
 async function sync(){if(!sb||!user||!prof||document.hidden)return;
  if(here()&&prof.sharing)await rpc('ping',{p_lat:fix[1],p_lng:fix[0]});else await rpc('leave');
  const d=await rpc('campus');if(!d)return;count=d.count;hud();
  dots.forEach(m=>{m.e.remove();map.marks.splice(map.marks.indexOf(m),1)});
- dots=d.people.map(p=>{const e=document.createElement('div');e.className='dot';if(p.name){const n=document.createElement('span');n.textContent=p.name;e.appendChild(n)}return new Pixel.Marker({element:e}).setLngLat([p.lng,p.lat]).addTo(map)})}
+ dots=d.people.map(p=>{const e=document.createElement('div');e.className='av';e.innerHTML=face(p.avatar,30);if(p.name){const n=document.createElement('span');n.textContent=p.name;e.appendChild(n)}return new Pixel.Marker({element:e}).setLngLat([p.lng,p.lat]).addTo(map)})}
 async function login(){if(!sb)return toast('Login is not set up yet. See README.');
  const{data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:'campuswars://login',skipBrowserRedirect:true}});
  if(error)return toast(error.message);P.Browser?P.Browser.open({url:data.url}):location.assign(data.url)}
 async function back(url){if(!url?.startsWith('campuswars://'))return;const code=new URL(url).searchParams.get('code');
  if(code){const{error}=await sb.auth.exchangeCodeForSession(code);if(error)toast(error.message)}P.Browser?.close()}
-async function signed(u){user=u;prof=u?await rpc('me'):null;if(!u){count=null;hud()}sync()}
+async function signed(u){user=u;prof=u?await rpc('me'):null;draft=null;you.innerHTML=face(prof?.avatar,34)+'<span>You</span>';if(!u){count=null;hud()}sync()}
 function account(){if(!user)return sheet('<h2>Sign in</h2><p>While the app is open inside college, others in college see you as an anonymous dot. You can turn this off.</p><div class="row"><button onclick="login()">Continue with Google</button></div>');
  if(!prof)return toast('Loading your profile');
  sheet(`<h2>${esc(prof.name)}</h2><label class="row">Share my location in college<input type="checkbox" style="width:auto" ${prof.sharing?'checked':''} onchange="pref('sharing',this.checked)"></label>
  <label class="row">Show my name to everyone<input type="checkbox" style="width:auto" ${prof.public?'checked':''} onchange="pref('public',this.checked)"></label>
- <p>Your friend code: <b>${esc(prof.code)}</b></p><div class="row"><input id="fc" placeholder="Friend's code"><button onclick="friend()">Add</button></div><p><small>Friends see names only after you both add each other.</small></p>
+ <div class="row"><button onclick="avatar()">Edit avatar</button></div><p>Your friend code: <b>${esc(prof.code)}</b></p><div class="row"><input id="fc" placeholder="Friend's code"><button onclick="friend()">Add</button></div><p><small>Friends see names only after you both add each other.</small></p>
  <div class="row"><button class="red" onclick="logout()">Sign out</button></div><small>Icons: game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors</small>`)}
 async function pref(k,v){prof[k]=v;await rpc('set_prefs',{p_public:prof.public,p_sharing:prof.sharing});sync()}
 async function friend(){const r=await rpc('add_friend',{p_code:$('fc').value.trim()});if(r!==null)toast(r?'Added':'Code not found')}
@@ -83,7 +95,7 @@ function locate(){if(!fix)return toast('Still finding you. Turn on location.');i
  deps=await campus();map=new Pixel.Map({center});await map.paint();
  deps.forEach((d,i)=>{const e=document.createElement('div');pins[i]=e;e.className='pin';e.onclick=ev=>{ev.stopPropagation();open_(i)};new Pixel.Marker({element:e}).setLngLat([d[1],d[2]]).addTo(map);pin(i)});
  const names=()=>$('map').classList.toggle('names',map.getZoom()>=17.8);map.on('zoom',names);names();map.on('click',close_);
- const you=document.createElement('div');you.className='pin you';you.innerHTML=`<i style="background:#12a594">${ic('person')}</i><span>You</span>`;
+ you.className='pin you';you.innerHTML=face(null,34)+'<span>You</span>';
  navigator.geolocation.watchPosition(p=>{const c=p.coords;fix=[c.longitude,c.latitude,c.accuracy];
   if(!me)me=new Pixel.Marker({element:you}).setLngLat(center).addTo(map);
   you.hidden=!here();if(here())me.setLngLat([fix[0],fix[1]]);$('out').hidden=here();deps.forEach((_,i)=>pin(i));
