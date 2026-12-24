@@ -23,6 +23,7 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 .pin span{display:none}.names .pin span,.pin.near span,.pin.you span{display:block}.pin{width:auto;max-width:100px}
 .pin.near i{animation:glow 1s infinite alternate}@keyframes glow{to{scale:1.3;box-shadow:0 0 18px 8px #ffe36e}}.pin.done{opacity:.55}
 #map{overflow:auto;background:#8fd3c8;touch-action:pan-x pan-y}#zoom{position:absolute;right:8px;top:42%;z-index:2;display:grid;gap:8px}#zoom button{width:44px}
+.place{display:none;pointer-events:none;font-size:10px;color:#3b2a1a;text-shadow:0 0 3px #fff;white-space:nowrap}.names .place{display:block}
 </style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div><div id="top"></div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
 const $=i=>document.getElementById(i),ic=n=>`<img alt="" src="icons/${n}.svg">`;

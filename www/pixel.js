@@ -29,19 +29,35 @@ const Pixel=(()=>{
    const path=pts=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...this.px(p)))};
    const line=(pts,c,w)=>{path(pts);g.strokeStyle=c;g.lineWidth=w;g.stroke()};
    const fill=(pts,c)=>{path(pts);g.fillStyle=c;g.fill()};
-   const house=pts=>{fill(pts.map(([x,y])=>[x,y-.000025]),'#7a4b3a');fill(pts,'#d98a6a');line(pts,'#5b3b2e',1)};
+   const house=(pts,roof='#d98a6a')=>{fill(pts.map(([x,y])=>[x,y-.000025]),'#7a4b3a');fill(pts,roof);line(pts,'#5b3b2e',1)};
    g.lineJoin=g.lineCap='round';g.fillStyle='#a9c77a';g.fillRect(0,0,this.w,this.h);
    fill(ring,'#bcd96c');
    for(let i=0;i<3000;i++){g.fillStyle='#96b956';g.fillRect(rnd()*this.w|0,rnd()*this.h|0,1,2)}
-   const ways=osm.filter(w=>w.geometry).map(w=>({t:w.tags||{},pts:w.geometry.map(n=>[n.lon,n.lat])}));
-   ways.forEach(w=>{if(w.t.leisure||w.t.landuse==='grass')fill(w.pts,'#cfe58a');else if(w.t.natural==='water')fill(w.pts,'#7fcfd6')});
-   const roads=ways.filter(w=>w.t.highway),wide=t=>/foot|path|service|steps|pedestrian/.test(t)?4:9;
+   const geo=a=>a.map(n=>[n.lon,n.lat]);
+   const ways=[],trees=[];
+   osm.forEach(e=>{const t=e.tags||{};
+    if(e.type==='node'){if(t.natural==='tree')trees.push([e.lon,e.lat])}
+    else if(e.geometry)ways.push({t,pts:geo(e.geometry)});
+    else(e.members||[]).forEach(m=>{if(m.geometry&&m.role!=='inner')ways.push({t,pts:geo(m.geometry)})})});
+   const has=(f,c)=>ways.filter(w=>f(w.t)).forEach(c);
+   has(t=>t.landuse||t.amenity,w=>{if(!w.t.building)fill(w.pts,/grass|forest|meadow|recreation/.test(w.t.landuse)?'#c4df72':w.t.amenity==='parking'?'#c9c3b4':'#c8d589')});
+   has(t=>/park|garden|playground/.test(t.leisure)||/grass|wood|scrub/.test(t.natural),w=>fill(w.pts,'#8fc25a'));
+   has(t=>/pitch|track|stadium|sports/.test(t.leisure),w=>{fill(w.pts,'#e3d08f');line(w.pts,'#fff',1)});
+   has(t=>t.natural==='water'||t.leisure==='swimming_pool',w=>fill(w.pts,'#7fcfd6'));
+   has(t=>t.waterway,w=>line(w.pts,'#7fcfd6',5));
+   const wide=t=>/foot|path|service|steps|pedestrian|cycle|track/.test(t)?4:9;
+   const roads=ways.filter(w=>w.t.highway);
    roads.forEach(w=>line(w.pts,'#b98f5c',wide(w.t.highway)+2));
    roads.forEach(w=>line(w.pts,'#efd7a2',wide(w.t.highway)));
+   has(t=>t.railway,w=>line(w.pts,'#6b6b6b',3));
    mine.filter(m=>!m.area).forEach(m=>line(m.pts,'#efd7a2',4));
-   ways.filter(w=>w.t.building).forEach(w=>house(w.pts));
+   has(t=>t.barrier,w=>line(w.pts,'#8d6e53',1));
+   has(t=>t.building,w=>house(w.pts,w.t.amenity==='place_of_worship'||/mosque/.test(w.t.building)?'#4f9d69':'#d98a6a'));
    mine.filter(m=>m.area).forEach(m=>house(m.pts));
+   trees.forEach(p=>{const[x,y]=this.px(p);g.fillStyle='#7a5236';g.fillRect(x-1,y+1,2,4);g.fillStyle='#4f8a4c';g.fillRect(x-4,y-5,8,7)});
    line([...ring,ring[0]],'#7a5236',3);
+   ways.filter(w=>w.t.name&&!w.t.highway).forEach(w=>{const e=document.createElement('div');e.className='place';e.textContent=w.t.name;
+    new Marker({element:e}).setLngLat([0,1].map(k=>w.pts.reduce((s,p)=>s+p[k],0)/w.pts.length)).addTo(this)});
   }
  }
  class Marker{
