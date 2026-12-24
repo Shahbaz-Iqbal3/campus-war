@@ -25,7 +25,7 @@ const Pixel=(()=>{
    const osm=(await load('osm.json'))?.elements||[],more=[];
    (await load('buildings.geojson'))?.features.forEach(f=>{const c=f.geometry.coordinates;(f.geometry.type==='Polygon'?[c]:c).forEach(q=>more.push(q[0]))});
    let mine=[];try{const x=new DOMParser().parseFromString(await(await fetch('campus.kml')).text(),'text/xml');
-    mine=[...x.querySelectorAll('LineString coordinates, Polygon coordinates')].map(c=>({area:!!c.closest('Polygon'),pts:c.textContent.trim().split(/\s+/).map(v=>v.split(',').map(Number))})).slice(1)}catch(e){}
+    mine=[...x.querySelectorAll('LineString coordinates, Polygon coordinates')].map(c=>({name:c.closest('Placemark').querySelector('name')?.textContent.trim()||'',area:!!c.closest('Polygon'),pts:c.textContent.trim().split(/\s+/).map(v=>v.split(',').map(Number))})).slice(1)}catch(e){}
    const out=[],Q=.3,bg=this.bg=this.world.insertBefore(document.createElement('canvas'),this.art);
    bg.width=this.w*Q;bg.height=this.h*Q;bg.style.cssText='position:absolute;left:0;top:0';this.art.style.position='relative';
    const g=bg.getContext('2d');g.scale(Q,Q);g.fillStyle='#b7c9a4';g.fillRect(0,0,this.w,this.h);
@@ -64,7 +64,12 @@ const Pixel=(()=>{
    // grounds, lawns and parking at the college's own marked spots
    const spots=deps.map(p=>({n:p[0],at:this.px([p[1],p[2]])}));
    const rect=(x,y,w,h,c,extra='')=>out.push(`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${c}" ${extra}/>`);
-   spots.forEach(({n,at:[x,y]})=>{
+   const areas=mine.filter(m=>m.area),mid=a=>{const q=a.map(p=>this.px(p));return[q.reduce((s,p)=>s+p[0],0)/q.length,q.reduce((s,p)=>s+p[1],0)/q.length]};
+   areas.forEach(({name:n,pts})=>{
+    if(/ground|court|ball|ring|hockey/i.test(n))fill(pts,/ring/i.test(n)?'#d9b98a':'#7fb84e','stroke="#fff" stroke-width=".9"');
+    else if(/lawn|garden/i.test(n)){fill(pts,'#a4d65e','stroke="#6f9d3f" stroke-width=".8"');const[x,y]=mid(pts);for(let k=0;k<9;k++)out.push(`<circle cx="${x-5+(k%3)*5}" cy="${y-4+(k/3|0)*4}" r=".9" fill="${['#f2a7b8','#fff7d6','#f6c945'][k%3]}"/>`)}
+    else fill(pts,/parking|bus/i.test(n)?'#b9bec7':'#e6d3ae','stroke="#8d6e53" stroke-width=".6"')});
+   spots.forEach(({n,at:[x,y]})=>{if(areas.some(a=>{const m=mid(a.pts);return Math.hypot(m[0]-x,m[1]-y)<30}))return;
     if(/ground|court|ball|ring|hockey/i.test(n)){const big=/cricket|hockey|foot/i.test(n),w=big?34:18,h=big?24:12;
      rect(x,y,w,h,'#8fc25a','stroke="#fff" stroke-width=".8"');
      if(/cricket/i.test(n)){out.push(`<ellipse cx="${x}" cy="${y}" rx="15" ry="10" fill="none" stroke="#fff" stroke-width=".6"/>`);rect(x,y,3,10,'#e3d08f')}
@@ -72,18 +77,23 @@ const Pixel=(()=>{
     else if(/lawn|garden/i.test(n)){rect(x,y,20,14,'#a4d65e');for(let k=0;k<14;k++)out.push(`<circle cx="${x-8+(k%5)*4}" cy="${y-4+(k%3)*4}" r=".9" fill="${['#f2a7b8','#fff7d6','#f6c945'][k%3]}"/>`)}
     else if(/parking/i.test(n)){rect(x,y,16,11,'#b9bec7');for(let k=-6;k<=6;k+=4)line2(x+k,y-5,x+k,y)}});
    const homes=more.filter(touches);if(!homes.length)has(t=>t.building,w=>homes.push(w.pts));
-   mine.filter(m=>m.area).forEach(m=>homes.push(m.pts));homes.forEach(p=>house(p));
+   homes.forEach(p=>house(p));
    trees.filter(inside).forEach(p=>tree(...this.px(p),3.5));
    // decorative trees and bushes, only in open space
    let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-   const solid=homes.map(h=>h.map(p=>this.px(p))),roadPts=roads.flatMap(w=>w.pts.flatMap((p,i)=>{if(!i)return[];const a=this.px(w.pts[i-1]),b=this.px(p),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1;return Array.from({length:n+1},(_,k)=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}));
+   const solid=[...homes,...areas.map(a=>a.pts)].map(h=>h.map(p=>this.px(p))),roadPts=roads.flatMap(w=>w.pts.flatMap((p,i)=>{if(!i)return[];const a=this.px(w.pts[i-1]),b=this.px(p),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1;return Array.from({length:n+1},(_,k)=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}));
    const within=(x,y,q)=>q.reduce((c,[x1,y1],i)=>{const[x2,y2]=q[(i+1)%q.length];return(y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1?!c:c},false);
    for(let k=0,n=0;k<3000&&n<260;k++){const x=rnd()*this.w,y=rnd()*this.h,at=[this.x0+(x-PAD)/95000,this.y1-(y-PAD)/111000];
     if(!inside(at)||spots.some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<13)||roadPts.some(p=>Math.hypot(p[0]-x,p[1]-y)<8)||solid.some(q=>[[0,0],[5,0],[-5,0],[0,5],[0,-5]].some(([i,j])=>within(x+i,y+j,q))))continue;
     n++;if(n%4)tree(x,y,2.5+rnd()*2);else out.push(`<circle cx="${x}" cy="${y}" r="1.6" fill="#74ad55"/><circle cx="${x+2}" cy="${y+.6}" r="1.2" fill="#5c9a4a"/>`)}
    out.push('</g>');
    line([...ring,ring[0]],'#7a5236',1.8);
+   const main=ways.length&&osm.filter(e=>e.geometry&&/wahdat road/i.test(e.tags?.name||'')).map(e=>geo(e.geometry))||[];
+   main.forEach(p=>line(p,'#fff',17));main.forEach(p=>line(p,'#5d6470',14));main.forEach(p=>line(p,'#ffd84d',.8,'stroke-dasharray="6 5"'));
    this.art.innerHTML=out.join('');
+   // label the main road near the campus
+   const near=main.flat().sort((a,b)=>Math.hypot(a[0]-center[0],a[1]-center[1])-Math.hypot(b[0]-center[0],b[1]-center[1]))[0];
+   if(near){const e=document.createElement('div');e.className='road';e.textContent='Wahdat Road';new Marker({element:e}).setLngLat(near).addTo(this)}
    ways.filter(w=>w.t.name&&!w.t.highway).forEach(w=>{const at=[0,1].map(k=>w.pts.reduce((s,p)=>s+p[k],0)/w.pts.length);if(!inside(at))return;
     const e=document.createElement('div');e.className='place';e.textContent=w.t.name;new Marker({element:e}).setLngLat(at).addTo(this)});
    this.size();

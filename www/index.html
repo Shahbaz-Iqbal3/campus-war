@@ -25,6 +25,7 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 .place{display:none;pointer-events:none;font-size:10px;color:#3b2a1a;text-shadow:0 0 3px #fff;white-space:nowrap}.names .place{display:block}
 #out{position:absolute;top:64px;left:20px;right:20px;z-index:2;background:#d62828;border-radius:14px;padding:10px;text-align:center}.dot{width:14px;height:14px;border-radius:50%;background:#8e4ec6;border:2px solid #fff;pointer-events:none}.dot span{position:absolute;bottom:14px;left:50%;translate:-50%;white-space:nowrap;font-size:11px;text-shadow:0 0 3px #000}
 .av{pointer-events:none;text-align:center;font-size:11px;text-shadow:0 0 3px #000;z-index:1}.av span{display:block;white-space:nowrap}.you{z-index:2}
+.road{pointer-events:none;background:#fff;color:#333;border-radius:8px;padding:2px 8px;font-size:11px;white-space:nowrap}.pin.gate span{display:block}.pin.gate i{border-color:var(--gold);width:40px;height:40px}
 </style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div>
 <div id="top"></div><div id="out" hidden>You're not in college</div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
@@ -38,8 +39,9 @@ async function campus(){
  let d=[],poly;
  try{const r=await fetch('campus.kml');if(r.ok){const x=new DOMParser().parseFromString(await r.text(),'text/xml');
   const co=e=>e.textContent.trim().split(/\s+/).map(c=>c.split(',').slice(0,2).map(Number));
-  x.querySelectorAll('Placemark').forEach(p=>{const n=p.querySelector('name')?.textContent||'Place',pt=p.querySelector('Point coordinates'),g=p.querySelector('Polygon coordinates, LineString coordinates');
-   if(pt)d.push([n,...co(pt)[0]]);else if(g&&!poly)poly=co(g)})}}catch(e){}
+  const shapes=[];x.querySelectorAll('Placemark').forEach(p=>{const n=(p.querySelector('name')?.textContent||'Place').trim().replace(/^Mian/,'Main'),pt=p.querySelector('Point coordinates'),g=p.querySelector('Polygon coordinates, LineString coordinates');
+   if(pt)d.push([n,...co(pt)[0]]);else if(g&&!poly)poly=co(g);else if(g){const q=co(g).slice(0,-1);shapes.push([n,q.reduce((s,v)=>s+v[0],0)/q.length,q.reduce((s,v)=>s+v[1],0)/q.length])}});
+  const key=s=>s.toLowerCase().replace(/[^a-z]/g,'');shapes.forEach(a=>{if(!d.some(b=>key(b[0])===key(a[0])&&Math.hypot(b[1]-a[1],b[2]-a[2])<.0004))d.push(a)})}}catch(e){}
  const names=['Department A','Department B','Department C','Department D','Department E','Department F'];
  if(!d.length)d=[[74.2955,31.5092],[74.2945,31.5102],[74.2933,31.5101],[74.2960,31.5083],[74.2940,31.5110],[74.2958,31.5101]].map((p,i)=>[names[i],...p]);
  const pts=poly||d.map(a=>[a[1],a[2]]),xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]),a=Math.min(...xs)-.002,b=Math.max(...xs)+.002,c=Math.min(...ys)-.002,e=Math.max(...ys)+.002;
@@ -54,7 +56,7 @@ const dist=i=>fix?Math.hypot((deps[i][1]-fix[0])*95000,(deps[i][2]-fix[1])*11100
 const near=i=>here()&&dist(i)<=25&&fix[2]<=35;
 function hud(){$('top').innerHTML=`<div class="chip">${ic('two-coins')}${coins}</div><div class="chip">${ic('three-friends')}${count===null?'–':count} in college</div>`}
 function pin(i){const d=/depar/i.test(deps[i][0]),p=pins[i];p.className='pin'+(d?' dept':'')+(ready(i)?(near(i)?' near':''):' done');
- const h=`<i style="background:${d?'#1673d6':'#ffc53a'}">${ic(d?'castle':'locked-chest')}</i><span>${esc(deps[i][0])}</span>`;if(p.h!==h)p.innerHTML=p.h=h}
+ if(/gate/i.test(deps[i][0]))p.className+=' gate';const h=`<i style="background:${d?'#1673d6':'#ffc53a'}">${ic(d?'castle':'locked-chest')}</i><span>${esc(deps[i][0])}</span>`;if(p.h!==h)p.innerHTML=p.h=h}
 const close_=()=>$('sheet').style.display='none';
 function sheet(h){$('sheet').innerHTML=h+'<div class="row"><button onclick="close_()">Close</button></div>';$('sheet').style.display='block'}
 function open_(i){sheet(`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for location'}</span><button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`)}
@@ -90,6 +92,13 @@ function account(){if(!user)return sheet('<h2>Sign in</h2><p>While the app is op
 async function pref(k,v){prof[k]=v;await rpc('set_prefs',{p_public:prof.public,p_sharing:prof.sharing});sync()}
 async function friend(){const r=await rpc('add_friend',{p_code:$('fc').value.trim()});if(r!==null)toast(r?'Added':'Code not found')}
 async function logout(){await rpc('leave');await sb.auth.signOut();close_()}
+const SITE='https://sites.google.com/gcslahore.edu.pk/ggcs/';
+function web(p){const u=SITE+p;P.Browser?P.Browser.open({url:u}):window.open(u)}
+function college(){sheet(`<h2>Govt. Graduate College of Science</h2><p>Wahdat Road, Lahore. Formed on 8 August 1973. A 360 kanal campus with 8 academic blocks.</p>
+<p><b>BS programs (since 2010):</b> Business Administration, Computer Science, Chemistry, English, Mass Communication, Physics, Mathematics, Botany, Zoology, Economics, Statistics, Sociology, Urdu, Islamic Studies, Political Science, Education.</p>
+<p><b>Also listed as departments:</b> Arabic, Health and Physical Education, History, Geography, Biotechnology, Psychology.</p>
+<p><b>Phone:</b> 042-99260039, 042-99260040<br><b>Email:</b> gcswahdatroad@gmail.com</p>
+`+[['admission-information','Admissions'],['notice','Notices'],['downloads','Downloads'],['departments','Departments']].map(([p,n])=>`<div class="row"><span>${n}</span><button onclick="web('${p}')">Open</button></div>`).join('')+'<small>From the college website, December 2026.</small>')}
 function locate(){if(!fix)return toast('Still finding you. Turn on location.');if(!here())return toast("You're not in college");map.easeTo({center:[fix[0],fix[1]],zoom:18})}
 (async()=>{
  deps=await campus();map=new Pixel.Map({center});await map.paint();
@@ -100,7 +109,7 @@ function locate(){if(!fix)return toast('Still finding you. Turn on location.');i
   if(!me)me=new Pixel.Marker({element:you}).setLngLat(center).addTo(map);
   you.hidden=!here();if(here())me.setLngLat([fix[0],fix[1]]);$('out').hidden=here();deps.forEach((_,i)=>pin(i));
   if(Date.now()-last>15000){last=Date.now();sync()}},()=>toast('Location is off.'),{enableHighAccuracy:true,maximumAge:5000});
- $('nav').innerHTML=`<button onclick="account()">${ic('person')}<br>Account</button><button onclick="locate()">${ic('castle')}<br>Find me</button>`;hud();
+ $('nav').innerHTML=`<button onclick="account()">${ic('person')}<br>Account</button><button onclick="college()">${ic('crown')}<br>College</button><button onclick="locate()">${ic('castle')}<br>Find me</button>`;hud();
  if(sb){P.App?.addListener('appUrlOpen',e=>back(e.url));sb.auth.onAuthStateChange((_,s)=>{if(s?.user?.id!==user?.id)setTimeout(()=>signed(s?.user||null))});
   const l=await P.App?.getLaunchUrl?.();if(l?.url&&!(await sb.auth.getSession()).data.session)back(l.url)}
  setInterval(sync,20000);
