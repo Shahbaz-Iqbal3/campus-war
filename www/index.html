@@ -86,7 +86,7 @@ function account(){if(!user)return sheet('<h2>Sign in</h2><p>While the app is op
  sheet(`<h2>${esc(prof.name)}</h2><label class="row">Share my location in college<input type="checkbox" style="width:auto" ${prof.sharing?'checked':''} onchange="pref('sharing',this.checked)"></label>
  <label class="row">Show my name to everyone<input type="checkbox" style="width:auto" ${prof.public?'checked':''} onchange="pref('public',this.checked)"></label>
  <div class="row"><button onclick="avatar()">Edit avatar</button></div><p>Your friend code: <b>${esc(prof.code)}</b></p><div class="row"><input id="fc" placeholder="Friend's code"><button onclick="friend()">Add</button></div><p><small>Friends see names only after you both add each other.</small></p>
- <div class="row"><button class="red" onclick="logout()">Sign out</button></div><small>Icons: game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors</small>`)}
+ <div class="row"><button class="red" onclick="logout()">Sign out</button></div><small>Icons: game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors, Overture Maps Foundation</small>`)}
 async function pref(k,v){prof[k]=v;await rpc('set_prefs',{p_public:prof.public,p_sharing:prof.sharing});sync()}
 async function friend(){const r=await rpc('add_friend',{p_code:$('fc').value.trim()});if(r!==null)toast(r?'Added':'Code not found')}
 async function logout(){await rpc('leave');await sb.auth.signOut();close_()}

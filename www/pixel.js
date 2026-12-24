@@ -52,7 +52,10 @@ const Pixel=(()=>{
    has(t=>t.railway,w=>line(w.pts,'#6b6b6b',3));
    mine.filter(m=>!m.area).forEach(m=>line(m.pts,'#efd7a2',4));
    has(t=>t.barrier,w=>line(w.pts,'#8d6e53',1));
-   has(t=>t.building,w=>house(w.pts,w.t.amenity==='place_of_worship'||/mosque/.test(w.t.building)?'#4f9d69':'#d98a6a'));
+   let more=[];try{(await(await fetch('buildings.geojson')).json()).features.forEach(f=>{const c=f.geometry.coordinates;
+    (f.geometry.type==='Polygon'?[c]:c).forEach(q=>more.push(q[0]))})}catch(e){}
+   more.forEach(pts=>house(pts));
+   if(!more.length)has(t=>t.building,w=>house(w.pts,w.t.amenity==='place_of_worship'||/mosque/.test(w.t.building)?'#4f9d69':'#d98a6a'));
    mine.filter(m=>m.area).forEach(m=>house(m.pts));
    trees.forEach(p=>{const[x,y]=this.px(p);g.fillStyle='#7a5236';g.fillRect(x-1,y+1,2,4);g.fillStyle='#4f8a4c';g.fillRect(x-4,y-5,8,7)});
    line([...ring,ring[0]],'#7a5236',3);

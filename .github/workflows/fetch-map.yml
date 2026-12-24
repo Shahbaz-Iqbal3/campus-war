@@ -14,8 +14,10 @@ jobs:
           curl -sfL "https://www.google.com/maps/d/kml?forcekml=1&mid=1ElUTUU59ImUsmIc85_q-b8eAQFhuxwo" -o www/campus.kml
           grep -q "<Placemark" www/campus.kml
           curl -sf -A "campus-war-game" --retry 3 -o www/osm.json --data-urlencode 'data=[out:json][bbox:31.506,74.290,31.513,74.299];(nwr[building];nwr[leisure];nwr[landuse];nwr[natural];nwr[amenity];way[highway];way[barrier];way[waterway];way[railway];);out geom;' https://overpass-api.de/api/interpreter
+          pip install -q overturemaps
+          overturemaps download --bbox=74.290,31.506,74.299,31.513 -f geojson --type=building -o www/buildings.geojson
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add www/campus.kml www/osm.json
+          git add www/campus.kml www/osm.json www/buildings.geojson
           git diff --cached --quiet || (git commit -m "Add campus map data" && git push)
 # refresh 1798024746
