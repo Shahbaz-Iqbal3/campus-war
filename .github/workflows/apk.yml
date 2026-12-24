@@ -27,7 +27,7 @@ jobs:
           echo "android { signingConfigs { debug { storeFile file('$HOME/campus.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } } }" >> android/app/build.gradle
       - run: |
           cd android && chmod +x gradlew
-          ./gradlew assembleDebug > ../gradle.log 2>&1 || { echo "::error::$(grep -A20 "What went wrong" ../gradle.log | head -20 | sed ":a;N;$!ba;s/\n/%0A/g")"; exit 1; }
+          ./gradlew assembleDebug > ../gradle.log 2>&1 || { grep -A12 "What went wrong" ../gradle.log | head -9 | sed 's/^/::error::/'; exit 1; }
       - name: Check the APK is signed with our key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
