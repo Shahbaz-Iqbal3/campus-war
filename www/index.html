@@ -1,6 +1,5 @@
-<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script src="pixel.js"></script>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<script src="pixel.js"></script><script src="lib/supabase.js"></script><script src="config.js"></script>
 <style>
 :root{--navy:#14315c;--deep:#0c1f3d;--cream:#ffe9c2;--gold:#ffc53a}
 *{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:var(--deep);color:#fff;font:700 14px ui-rounded,"Baloo 2",system-ui}
@@ -24,13 +23,15 @@ button:active{translate:0 3px;box-shadow:0 1px 0 #0b4a92}button:disabled{filter:
 .pin.near i{animation:glow 1s infinite alternate}@keyframes glow{to{scale:1.3;box-shadow:0 0 18px 8px #ffe36e}}.pin.done{opacity:.55}
 #map{overflow:auto;background:#8fd3c8;touch-action:pan-x pan-y}#zoom{position:absolute;right:8px;top:42%;z-index:2;display:grid;gap:8px}#zoom button{width:44px}
 .place{display:none;pointer-events:none;font-size:10px;color:#3b2a1a;text-shadow:0 0 3px #fff;white-space:nowrap}.names .place{display:block}
-</style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div><div id="top"></div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
+#out{position:absolute;top:64px;left:20px;right:20px;z-index:2;background:#d62828;border-radius:14px;padding:10px;text-align:center}.dot{width:14px;height:14px;border-radius:50%;background:#8e4ec6;border:2px solid #fff;pointer-events:none}.dot span{position:absolute;bottom:14px;left:50%;translate:-50%;white-space:nowrap;font-size:11px;text-shadow:0 0 3px #000}
+</style></head><body><div id="map"></div><div id="zoom"><button aria-label="Zoom in" onclick="map.zoom(map.k*1.4)">+</button><button aria-label="Zoom out" onclick="map.zoom(map.k/1.4)">−</button></div>
+<div id="top"></div><div id="out" hidden>You're not in college</div><div id="toast" role="status"></div><div id="nav"></div><div id="sheet"></div>
 <script>
 const $=i=>document.getElementById(i),ic=n=>`<img alt="" src="icons/${n}.svg">`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const CLANS=[['Solo','#f5a623'],['Falcons','#e5484d'],['Wolves','#8e4ec6'],['Tigers','#12a594']];
-let S,deps,chests,pins={},me,walk=false,map,center=[74.301,31.493],ring;
-const save=()=>localStorage.setItem('cw3',JSON.stringify(S));
+let ring,center,deps,map,me,fix=null,user=null,prof=null,count=null,dots=[],last=0,pins=[];
+const sb=window.CFG?.url?supabase.createClient(CFG.url,CFG.key,{auth:{flowType:'pkce',detectSessionInUrl:false}}):null;
+const P=window.Capacitor?.Plugins||{};
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2800)}
 async function campus(){
  let d=[],poly;
@@ -44,66 +45,52 @@ async function campus(){
  ring=poly||[[a,c],[b,c],[b,e],[a,e],[a,c]];center=[(a+b)/2,(c+e)/2];return d}
 const inside=([x,y])=>ring.reduce((c,[x1,y1],i)=>{const[x2,y2]=ring[(i+1)%ring.length];return(y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1?!c:c},false);
 const spot=()=>{for(let k=0;k<200;k++){const p=[center[0]+(Math.random()-.5)*.005,center[1]+(Math.random()-.5)*.004];if(inside(p))return p}return center};
-const world=[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]];
-function style(){const L=(id,type,sl,paint,extra)=>({id,type,source:'o','source-layer':sl,paint,...extra});
- return{version:8,sources:{o:{type:'vector',url:'https://tiles.openfreemap.org/planet'},f:{type:'geojson',data:{type:'Feature',geometry:{type:'Polygon',coordinates:[world,ring]}}}},
- layers:[{id:'bg',type:'background',paint:{'background-color':'#8fd16a'}},
- L('green','fill','landcover',{'fill-color':'#63b84c'}),L('water','fill','water',{'fill-color':'#3fc1f0'}),
- L('edge','line','transportation',{'line-color':'#b98a4a','line-width':9},{layout:{'line-cap':'round'}}),
- L('road','line','transportation',{'line-color':'#ffe2a0','line-width':6},{layout:{'line-cap':'round'}}),
- L('b','fill-extrusion','building',{'fill-extrusion-color':'#fff0d4','fill-extrusion-height':14}),
- {id:'fog',type:'fill',source:'f',paint:{'fill-color':'#b9c6d8','fill-opacity':.88}},
- {id:'mist',type:'line',source:'f',paint:{'line-color':'#e8eef7','line-width':50,'line-blur':40}}]}}
-function hud(){const l=deps.map((_,i)=>i).filter(i=>/depar/i.test(deps[i][0]));$('top').innerHTML=`<div class="chip">${ic('person')}${S.soldiers}</div><div class="chip">${ic('two-coins')}${S.coins}</div><div class="chip">${ic('castle')}${l.filter(i=>S.own[i].by==='You').length}/${l.length}</div>`}
-const isDept=i=>/depar/i.test(deps[i][0]),DAY=()=>new Date().toDateString();
-let fix=null;
+
+let got={},coins=0;try{({got,coins}=JSON.parse(localStorage.getItem('cw5'))||{got:{},coins:0})}catch(e){}
+const DAY=()=>new Date().toDateString(),ready=i=>got[deps[i][0]]!==DAY(),here=()=>!!fix&&inside(fix);
 const dist=i=>fix?Math.hypot((deps[i][1]-fix[0])*95000,(deps[i][2]-fix[1])*111000):Infinity;
-const ready=i=>S.got[deps[i][0]]!==DAY();
-const near=i=>dist(i)<=25&&fix[2]<=35;
-function pin(i){const o=S.own[i],p=pins[i];if(!p)return;const d=isDept(i);
- p.className=p.className.replace(/ (dept|near|done)/g,'')+(d?' dept':'')+(ready(i)?(near(i)?' near':''):' done');
- p.innerHTML=`<i style="background:${d?CLANS[o.c][1]:'#ffc53a'}">${ic(d?(o.by==='You'?'crown':'castle'):'locked-chest')}</i><span>${esc(deps[i][0])}${d?' '+o.g:''}</span>`}
-const close=()=>$('sheet').style.display='none';
-function sheet(h){$('sheet').innerHTML=h+`<div class="row"><button onclick="close_()">Close</button></div>`;$('sheet').style.display='block'}
-window.close_=close;
-function open_(i){const o=S.own[i],mine=o.by==='You',send=Math.min(S.soldiers,o.g+5);
- let h=`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for your location'}</span>
- <button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`;
- if(isDept(i))h+=`<div class="row"><span>Held by ${esc(o.by)}</span><span>${o.g} soldiers</span></div>
- <input id="n" type="range" min="0" max="${S.soldiers}" value="${send}" oninput="$('v').textContent=this.value">
- <div class="row"><span>Send <b id="v">${send}</b></span><button class="${mine?'':'red'}" onclick="act(${i})">${mine?'Reinforce':'Attack'}</button></div>`;
- sheet(h)}
-function collect(i){if(!near(i)||!ready(i))return;const g=(isDept(i)?20:10)+Math.floor(Math.random()*15);
- S.got[deps[i][0]]=DAY();S.soldiers+=g;S.coins+=25;close();pin(i);hud();save();toast(`+${g} soldiers and 25 coins`)}
-function act(i){const n=+$('n').value,o=S.own[i];if(!n)return toast('No soldiers to send. Visit places to collect more.');
- S.soldiers-=n;close();
- if(o.by==='You'){o.g+=n;toast('Garrison reinforced')}
- else{const power=Math.round(n*(.75+Math.random()*.5));
-  if(power>o.g){o.g=Math.max(1,power-o.g);o.by='You';o.c=S.clan;S.coins+=50;toast('You captured '+esc(deps[i][0]))}
-  else{o.g-=Math.round(power*.6);toast('Attack held off. Defenders are weaker now.')}}
- pin(i);pins[i].classList.add('hit');hud();save()}
-function board(){const score={You:S.coins};S.own.forEach((o,i)=>{if(isDept(i))score[o.by]=(score[o.by]||0)+(o.by==='You'?100:80)});
- sheet(`<h2>${ic('trophy')} Leaderboard</h2>`+Object.entries(score).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><span>${i+1}. ${esc(n)}</span><span>${v}</span></div>`).join('')+'<small>Icons by Lorc and Delapouite, game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors</small>')}
-function clans(){sheet('<h2>Choose a clan</h2>'+CLANS.map((c,i)=>`<div class="row"><span style="color:${c[1]}">${c[0]}</span><button onclick="join(${i})">${S.clan===i?'Joined':'Join'}</button></div>`).join(''))}
-function join(i){S.clan=i;S.own.forEach((o,k)=>{if(o.by==='You'){o.c=i;pin(k)}});save();clans()}
-function locate(){fix?map.easeTo({center:[fix[0],fix[1]],zoom:18}):toast('Still finding you. Turn on location and step outside.')}
+const near=i=>here()&&dist(i)<=25&&fix[2]<=35;
+function hud(){$('top').innerHTML=`<div class="chip">${ic('two-coins')}${coins}</div><div class="chip">${ic('three-friends')}${count===null?'–':count} in college</div>`}
+function pin(i){const d=/depar/i.test(deps[i][0]),p=pins[i];p.className='pin'+(d?' dept':'')+(ready(i)?(near(i)?' near':''):' done');
+ p.innerHTML=`<i style="background:${d?'#1673d6':'#ffc53a'}">${ic(d?'castle':'locked-chest')}</i><span>${esc(deps[i][0])}</span>`}
+const close_=()=>$('sheet').style.display='none';
+function sheet(h){$('sheet').innerHTML=h+'<div class="row"><button onclick="close_()">Close</button></div>';$('sheet').style.display='block'}
+function open_(i){sheet(`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for location'}</span><button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`)}
+function collect(i){if(!near(i)||!ready(i))return;got[deps[i][0]]=DAY();coins+=25;localStorage.setItem('cw5',JSON.stringify({got,coins}));close_();pin(i);hud();toast('+25 coins')}
+async function rpc(n,a){const{data,error}=await sb.rpc(n,a);if(error){toast(error.message);return null}return data}
+async function sync(){if(!sb||!user||!prof||document.hidden)return;
+ if(here()&&prof.sharing)await rpc('ping',{p_lat:fix[1],p_lng:fix[0]});else await rpc('leave');
+ const d=await rpc('campus');if(!d)return;count=d.count;hud();
+ dots.forEach(m=>{m.e.remove();map.marks.splice(map.marks.indexOf(m),1)});
+ dots=d.people.map(p=>{const e=document.createElement('div');e.className='dot';if(p.name){const n=document.createElement('span');n.textContent=p.name;e.appendChild(n)}return new Pixel.Marker({element:e}).setLngLat([p.lng,p.lat]).addTo(map)})}
+async function login(){if(!sb)return toast('Login is not set up yet. See README.');
+ const{data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:'campuswars://login',skipBrowserRedirect:true}});
+ if(error)return toast(error.message);P.Browser?P.Browser.open({url:data.url}):location.assign(data.url)}
+async function back(url){if(!url?.startsWith('campuswars://'))return;const code=new URL(url).searchParams.get('code');
+ if(code){const{error}=await sb.auth.exchangeCodeForSession(code);if(error)toast(error.message)}P.Browser?.close()}
+async function signed(u){user=u;prof=u?await rpc('me'):null;if(!u){count=null;hud()}sync()}
+function account(){if(!user)return sheet('<h2>Sign in</h2><p>While the app is open inside college, others in college see you as an anonymous dot. You can turn this off.</p><div class="row"><button onclick="login()">Continue with Google</button></div>');
+ if(!prof)return toast('Loading your profile');
+ sheet(`<h2>${esc(prof.name)}</h2><label class="row">Share my location in college<input type="checkbox" style="width:auto" ${prof.sharing?'checked':''} onchange="pref('sharing',this.checked)"></label>
+ <label class="row">Show my name to everyone<input type="checkbox" style="width:auto" ${prof.public?'checked':''} onchange="pref('public',this.checked)"></label>
+ <p>Your friend code: <b>${esc(prof.code)}</b></p><div class="row"><input id="fc" placeholder="Friend's code"><button onclick="friend()">Add</button></div><p><small>Friends see names only after you both add each other.</small></p>
+ <div class="row"><button class="red" onclick="logout()">Sign out</button></div><small>Icons: game-icons.net, CC BY 3.0. Map data © OpenStreetMap contributors</small>`)}
+async function pref(k,v){prof[k]=v;await rpc('set_prefs',{p_public:prof.public,p_sharing:prof.sharing});sync()}
+async function friend(){const r=await rpc('add_friend',{p_code:$('fc').value.trim()});if(r!==null)toast(r?'Added':'Code not found')}
+async function logout(){await rpc('leave');await sb.auth.signOut();close_()}
+function locate(){if(!fix)return toast('Still finding you. Turn on location.');if(!here())return toast("You're not in college");map.easeTo({center:[fix[0],fix[1]],zoom:18})}
 (async()=>{
- deps=await campus();
- try{S=JSON.parse(localStorage.getItem('cw4'))}catch(e){}
- if(!S||S.names!==deps.map(d=>d[0]).join()){const bots=['Ali','Sara','Hamza','Ayesha'];
-  S={names:deps.map(d=>d[0]).join(),soldiers:60,coins:0,clan:0,got:{},own:deps.map((_,i)=>({by:bots[i%4],c:1+i%3,g:10+Math.floor(Math.random()*30)}))};}
- map=new Pixel.Map({center});map.paint(deps);
- const mk=(e,p)=>new Pixel.Marker({element:e}).setLngLat(p).addTo(map);
- deps.forEach((d,i)=>{const e=document.createElement('div');e.className='pin';pins[i]=e;e.onclick=ev=>{ev.stopPropagation();open_(i)};mk(e,[d[1],d[2]]);pin(i)});
- const names=()=>$('map').classList.toggle('names',map.getZoom()>=17.8);map.on('zoom',names);names();
- map.on('click',close);
- const you=document.createElement('div');you.className='pin you';you.innerHTML=`<i style="background:#1673d6">${ic('person')}</i><span>You</span>`;
+ deps=await campus();map=new Pixel.Map({center});await map.paint();
+ deps.forEach((d,i)=>{const e=document.createElement('div');pins[i]=e;e.className='pin';e.onclick=ev=>{ev.stopPropagation();open_(i)};new Pixel.Marker({element:e}).setLngLat([d[1],d[2]]).addTo(map);pin(i)});
+ const names=()=>$('map').classList.toggle('names',map.getZoom()>=17.8);map.on('zoom',names);names();map.on('click',close_);
+ const you=document.createElement('div');you.className='pin you';you.innerHTML=`<i style="background:#12a594">${ic('person')}</i><span>You</span>`;
  navigator.geolocation.watchPosition(p=>{const c=p.coords;fix=[c.longitude,c.latitude,c.accuracy];
-  me?me.setLngLat([fix[0],fix[1]]):me=mk(you,[fix[0],fix[1]]);deps.forEach((_,i)=>pin(i))},
-  ()=>toast('Location is off. Allow it to collect rewards.'),{enableHighAccuracy:true,maximumAge:5000});
- $('nav').innerHTML=`<button onclick="clans()">${ic('three-friends')}<br>Clans</button><button onclick="board()">${ic('trophy')}<br>Ranks</button><button onclick="locate()">${ic('person')}<br>Find me</button>`;
- hud();
- setInterval(()=>{const l=deps.map((_,i)=>i).filter(isDept),i=l[Math.floor(Math.random()*l.length)],o=S.own[i];if(!o)return;
-  if(o.by==='You'&&Math.random()<.3){const hit=5+Math.floor(Math.random()*20);if(hit>o.g){o.by='Hamza';o.c=1;o.g=hit-o.g;toast(esc(deps[i][0])+' was taken from you')}else o.g-=hit}else o.g=Math.min(60,o.g+2);pin(i);hud();save()},20000);
+  if(!me)me=new Pixel.Marker({element:you}).setLngLat(center).addTo(map);
+  you.hidden=!here();if(here())me.setLngLat([fix[0],fix[1]]);$('out').hidden=here();deps.forEach((_,i)=>pin(i));
+  if(Date.now()-last>15000){last=Date.now();sync()}},()=>toast('Location is off.'),{enableHighAccuracy:true,maximumAge:5000});
+ $('nav').innerHTML=`<button onclick="account()">${ic('person')}<br>Account</button><button onclick="locate()">${ic('castle')}<br>Find me</button>`;hud();
+ if(sb){P.App?.addListener('appUrlOpen',e=>back(e.url));sb.auth.onAuthStateChange((_,s)=>{if(s?.user?.id!==user?.id)setTimeout(()=>signed(s?.user||null))});
+  const l=await P.App?.getLaunchUrl?.();if(l?.url&&!(await sb.auth.getSession()).data.session)back(l.url)}
+ setInterval(sync,20000);
 })();
 </script></body></html>
