@@ -54,7 +54,7 @@ const dist=i=>fix?Math.hypot((deps[i][1]-fix[0])*95000,(deps[i][2]-fix[1])*11100
 const near=i=>here()&&dist(i)<=25&&fix[2]<=35;
 function hud(){$('top').innerHTML=`<div class="chip">${ic('two-coins')}${coins}</div><div class="chip">${ic('three-friends')}${count===null?'–':count} in college</div>`}
 function pin(i){const d=/depar/i.test(deps[i][0]),p=pins[i];p.className='pin'+(d?' dept':'')+(ready(i)?(near(i)?' near':''):' done');
- p.innerHTML=`<i style="background:${d?'#1673d6':'#ffc53a'}">${ic(d?'castle':'locked-chest')}</i><span>${esc(deps[i][0])}</span>`}
+ const h=`<i style="background:${d?'#1673d6':'#ffc53a'}">${ic(d?'castle':'locked-chest')}</i><span>${esc(deps[i][0])}</span>`;if(p.h!==h)p.innerHTML=p.h=h}
 const close_=()=>$('sheet').style.display='none';
 function sheet(h){$('sheet').innerHTML=h+'<div class="row"><button onclick="close_()">Close</button></div>';$('sheet').style.display='block'}
 function open_(i){sheet(`<h2>${esc(deps[i][0])}</h2><div class="row"><span>${fix?Math.round(dist(i))+' m away':'Waiting for location'}</span><button onclick="collect(${i})" ${near(i)&&ready(i)?'':'disabled'}>${ready(i)?'Collect reward':'Collected today'}</button></div>`)}
